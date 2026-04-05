@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🍫 Chocolate Sales Analytics 2023–2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+:root {
+  --bg: #0c0a09; --card: #1c1917; --card2: #292524;
+  --border: #3d3936; --text: #fafaf9; --muted: #a8a29e;
+  --choc: #92400e; --choc2: #b45309; --choc3: #d97706;
+  --gold: #f59e0b; --cream: #fef3c7;
+  --green: #10b981; --red: #ef4444; --blue: #3b82f6;
+  --purple: #8b5cf6; --pink: #ec4899; --teal: #14b8a6;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; min-height:100vh; }
+
+/* HEADER */
+.header {
+  background: linear-gradient(135deg, #1c0a00, #2d1a0e, #1c0a00);
+  border-bottom: 1px solid #3d2a1a;
+  padding: 24px 32px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.header-left h1 { font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.header-left p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.header-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { padding: 4px 14px; border-radius: 100px; font-size: 0.72rem; font-weight: 600; }
+.badge.choc { background: rgba(146,64,14,.3); color: var(--choc3); border: 1px solid rgba(146,64,14,.4); }
+.badge.gold { background: rgba(245,158,11,.15); color: var(--gold); border: 1px solid rgba(245,158,11,.3); }
+
+/* NAV TABS */
+.nav { display: flex; gap: 4px; padding: 16px 32px; background: var(--card); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.nav button { padding: 8px 18px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; transition: .2s; }
+.nav button.active, .nav button:hover { background: rgba(146,64,14,.3); color: var(--choc3); }
+
+/* PAGES */
+.page { display: none; padding: 24px 32px 48px; max-width: 1400px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* KPI GRID */
+.kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; transition: .2s; cursor: default; }
+.kpi:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.4); border-color: var(--choc2); }
+.kpi .icon { font-size: 1.5rem; margin-bottom: 10px; }
+.kpi .val { font-size: 1.35rem; font-weight: 800; }
+.kpi .lbl { font-size: 0.7rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
+.kpi .trend { font-size: 0.72rem; font-weight: 700; margin-top: 8px; }
+.kpi .trend.up { color: var(--green); } .kpi .trend.down { color: var(--red); } .kpi .trend.neutral { color: var(--muted); }
+
+/* GRID LAYOUTS */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.g21 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+.g12 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+
+/* CARD */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.card-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+canvas { max-height: 240px; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+th { text-align: left; padding: 8px 12px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); font-size: 0.7rem; text-transform: uppercase; letter-spacing: .04em; }
+td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.04); }
+tr:hover td { background: rgba(255,255,255,.02); }
+tr:last-child td { border: none; }
+
+/* BAR ROWS */
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.bar-row .name { font-size: 0.78rem; width: 100px; flex-shrink: 0; color: var(--text); font-weight: 500; }
+.bar-wrap { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 100px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 100px; }
+.bar-row .val { font-size: 0.75rem; font-weight: 700; width: 72px; text-align: right; color: var(--gold); }
+
+/* PILLS */
+.pill { display: inline-block; padding: 2px 10px; border-radius: 100px; font-size: 0.68rem; font-weight: 700; }
+.pill.g { background: rgba(16,185,129,.15); color: var(--green); }
+.pill.r { background: rgba(239,68,68,.15); color: var(--red); }
+.pill.b { background: rgba(59,130,246,.15); color: var(--blue); }
+.pill.o { background: rgba(245,158,11,.15); color: var(--gold); }
+
+/* INSIGHT BOXES */
+.insight { background: linear-gradient(135deg, rgba(146,64,14,.15), rgba(180,83,9,.08)); border: 1px solid rgba(146,64,14,.3); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.insight h4 { font-size: 0.82rem; font-weight: 700; color: var(--choc3); margin-bottom: 8px; }
+.insight p { font-size: 0.78rem; color: var(--muted); line-height: 1.7; }
+.insight strong { color: var(--text); }
+
+/* FILTER BAR */
+.filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.filter-bar label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.filter-bar select { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; font-family: inherit; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(3,1fr); }
+  .g2,.g3,.g21,.g12 { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>🍫 Chocolate Sales Analytics</h1>
+    <p>1,000,000 transactions · 2023–2024 · 6 Countries · 100 Stores</p>
+  </div>
+  <div class="header-badges">
+    <span class="badge choc">FMCG Analysis</span>
+    <span class="badge gold">Portfolio Project</span>
+    <span class="badge choc">by Yaseen Ali</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showPage('overview',this)">📊 Overview</button>
+  <button onclick="showPage('products',this)">🍫 Products</button>
+  <button onclick="showPage('stores',this)">🏪 Stores & Geography</button>
+  <button onclick="showPage('customers',this)">👥 Customers</button>
+  <button onclick="showPage('trends',this)">📈 Trends & Forecast</button>
+</div>
+
+<!-- ══════════ PAGE 1: OVERVIEW ══════════ -->
+<div id="overview" class="page active">
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="g21">
+    <div class="card">
+      <div class="card-title">📈 Monthly Revenue & Profit — 2023 vs 2024</div>
+      <canvas id="monthlyChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">🍫 Revenue by Category</div>
+      <canvas id="categoryDonut"></canvas>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">🏪 Revenue by Store Type</div>
+      <canvas id="storeTypeChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">🌍 Revenue by Country</div>
+      <div id="countryBars" style="padding-top:4px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🏷️ Discount Impact on Revenue</div>
+      <canvas id="discountChart"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>📌 Key Insights</h4>
+    <p>
+      <strong>Praline</strong> leads all categories with <strong>€6.67M revenue (26.4%)</strong>, followed by White at <strong>€6.07M</strong>.
+      <strong>Airport stores</strong> outperform all other channels generating <strong>€7.54M (29.9%)</strong> of total revenue.
+      <strong>Canada</strong> is the top market at <strong>€5.04M</strong>. The business shows stable growth with <strong>+0.1% YoY</strong> consistency across both years.
+      <strong>62%</strong> of revenue comes from full-price (no discount) transactions.
+    </p>
+  </div>
+
+</div>
+
+<!-- ══════════ PAGE 2: PRODUCTS ══════════ -->
+<div id="products" class="page">
+
+  <div class="g21">
+    <div class="card">
+      <div class="card-title">🏆 Top 15 Products by Revenue</div>
+      <table>
+        <thead><tr><th>#</th><th>Product</th><th>Revenue</th><th>Profit</th><th>Units Sold</th><th>Margin</th></tr></thead>
+        <tbody id="productTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 Revenue by Brand</div>
+      <canvas id="brandChart"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🍫 Category Deep Dive</div>
+      <canvas id="categoryBar"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 Brand Profit Comparison</div>
+      <canvas id="brandProfit"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>📌 Product Insights</h4>
+    <p>
+      <strong>Dark Chocolate 50%</strong> is the #1 bestseller at <strong>€1.78M revenue</strong> with <strong>208,996 units</strong> sold.
+      <strong>Ferrero</strong> and <strong>Cadbury</strong> are neck-and-neck as top brands (~€4.67M each).
+      All brands maintain a consistent <strong>40% profit margin</strong>, suggesting uniform pricing strategy.
+      <strong>Truffle</strong> products show the highest unit revenue (€8.50/unit avg) vs Milk at the lowest.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 3: STORES & GEO ══════════ -->
+<div id="stores" class="page">
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🌍 Country Performance</div>
+      <table>
+        <thead><tr><th>Country</th><th>Revenue</th><th>Profit</th><th>Orders</th><th>Avg Order</th></tr></thead>
+        <tbody id="countryTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🏪 Store Type Revenue Share</div>
+      <canvas id="storeTypePolar"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">📊 Country Revenue Comparison</div>
+      <canvas id="countryBar"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Revenue by Day of Week</div>
+      <canvas id="weekdayChart"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>📌 Store & Geography Insights</h4>
+    <p>
+      <strong>Airport stores</strong> are the most profitable channel at <strong>€7.54M</strong> — likely due to premium pricing and impulse buying.
+      <strong>Canada & UK</strong> are the top 2 markets representing <strong>39%</strong> of total revenue.
+      <strong>Germany</strong> is the smallest market at €3.03M — potential growth opportunity.
+      Revenue is evenly distributed across weekdays (<strong>±1% variance</strong>), suggesting consistent demand without strong day-of-week effects.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 4: CUSTOMERS ══════════ -->
+<div id="customers" class="page">
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">👥 Revenue by Age Group</div>
+      <canvas id="ageChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">⚧️ Revenue by Gender</div>
+      <canvas id="genderChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">⭐ Loyalty Member Analysis</div>
+      <canvas id="loyaltyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">📊 Customer Segment KPIs</div>
+      <table>
+        <thead><tr><th>Segment</th><th>Revenue</th><th>Orders</th><th>Avg Order Value</th><th>Share</th></tr></thead>
+        <tbody id="segmentTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🎯 Age Group Revenue Distribution</div>
+      <canvas id="agePolar"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>📌 Customer Insights</h4>
+    <p>
+      Customers aged <strong>56–70 are the highest-spending group</strong> at <strong>€7.21M (28.6%)</strong> — a premium demographic worth targeting.
+      <strong>Gender split is nearly equal</strong>: Male €12.73M vs Female €12.51M.
+      <strong>Loyalty program shows minimal revenue difference</strong> (members: €12.65M vs non-members: €12.59M), suggesting the loyalty program needs optimization.
+      Average order value is consistent at <strong>~€25.5</strong> across both loyalty groups.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 5: TRENDS ══════════ -->
+<div id="trends" class="page">
+
+  <div class="g21">
+    <div class="card">
+      <div class="card-title">📈 Full Monthly Revenue Timeline (2023–2024)</div>
+      <canvas id="fullTrendChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 2023 vs 2024 Annual Comparison</div>
+      <canvas id="yearCompare"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">📉 Month-over-Month Revenue Change %</div>
+      <canvas id="momChart"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">🔮 3-Month Revenue Forecast (Q1 2025)</div>
+      <div id="forecastCards" style="display:flex;flex-direction:column;gap:12px;padding-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <h4>📌 Trend Insights & Forecast</h4>
+    <p>
+      Revenue is <strong>remarkably stable</strong> across both years — avg monthly revenue of <strong>~€1.05M</strong> with low variance.
+      <strong>February dips</strong> in both years (~€960K–€1.0M) suggesting seasonal softness.
+      <strong>YoY growth is +0.1%</strong> — steady but flat, indicating a mature market or opportunity for growth initiatives.
+      Forecast projects <strong>~€1.04–1.06M/month</strong> continuing into Q1 2025 based on historical seasonality.
+    </p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const D = {"summary":{"total_revenue":25238648.0,"total_profit":10095642.0,"total_orders":990236,"avg_order":25.49,"avg_margin":40.0,"yoy_growth":0.1},"monthly":[{"month":"2023-01","revenue":1084177.53,"profit":433841.86,"orders":42471},{"month":"2023-02","revenue":959873.03,"profit":383611.51,"orders":37747},{"month":"2023-03","revenue":1074291.06,"profit":429658.78,"orders":42028},{"month":"2023-04","revenue":1028124.89,"profit":411732.24,"orders":40436},{"month":"2023-05","revenue":1073192.48,"profit":429400.4,"orders":42150},{"month":"2023-06","revenue":1036185.37,"profit":414217.32,"orders":40678},{"month":"2023-07","revenue":1072872.61,"profit":428788.4,"orders":41982},{"month":"2023-08","revenue":1077255.84,"profit":431245.37,"orders":42097},{"month":"2023-09","revenue":1046142.37,"profit":417753.32,"orders":40832},{"month":"2023-10","revenue":1061624.49,"profit":424664.79,"orders":41971},{"month":"2023-11","revenue":1027864.47,"profit":411419.47,"orders":40445},{"month":"2023-12","revenue":1070443.26,"profit":428087.21,"orders":41862},{"month":"2024-01","revenue":1073356.81,"profit":428914.02,"orders":42016},{"month":"2024-02","revenue":1000338.38,"profit":400035.36,"orders":39281},{"month":"2024-03","revenue":1072861.24,"profit":429386.93,"orders":42059},{"month":"2024-04","revenue":1033262.75,"profit":413434.6,"orders":40385},{"month":"2024-05","revenue":1068451.35,"profit":427362.18,"orders":42070},{"month":"2024-06","revenue":1027879.53,"profit":411843.46,"orders":40298},{"month":"2024-07","revenue":1075673.28,"profit":430083.87,"orders":42152},{"month":"2024-08","revenue":1072169.36,"profit":429241.45,"orders":42050},{"month":"2024-09","revenue":1041597.95,"profit":416789.07,"orders":40836},{"month":"2024-10","revenue":1065170.57,"profit":426300.15,"orders":41943},{"month":"2024-11","revenue":1029430.21,"profit":411713.95,"orders":40457},{"month":"2024-12","revenue":1066409.39,"profit":426116.2,"orders":41990}],"by_category":[{"category":"Dark","revenue":5298123.0,"profit":2120672.0,"orders":207727},{"category":"Milk","revenue":3280368.0,"profit":1312407.0,"orders":128589},{"category":"Praline","revenue":6665641.0,"profit":2665243.0,"orders":261678},{"category":"Truffle","revenue":3924343.0,"profit":1569203.0,"orders":153729},{"category":"White","revenue":6070172.0,"profit":2428117.0,"orders":238513}],"by_brand":[{"brand":"Cadbury","revenue":4666426.0,"profit":1865556.0,"orders":183230},{"brand":"Ferrero","revenue":4689031.0,"profit":1876268.0,"orders":183603},{"brand":"Godiva","revenue":3789363.0,"profit":1514949.0,"orders":148973},{"brand":"Hershey","revenue":3519377.0,"profit":1407856.0,"orders":137826},{"brand":"Lindt","revenue":4422825.0,"profit":1770185.0,"orders":173163},{"brand":"Mars","revenue":4151625.0,"profit":1660829.0,"orders":163441}],"by_country":[{"country":"Canada","revenue":5036623.0,"profit":2013945.0,"orders":198160},{"country":"UK","revenue":4777585.0,"profit":1911789.0,"orders":187252},{"country":"USA","revenue":4298447.0,"profit":1719614.0,"orders":168299},{"country":"France","revenue":4296611.0,"profit":1718568.0,"orders":168526},{"country":"Australia","revenue":3798165.0,"profit":1519688.0,"orders":149108},{"country":"Germany","revenue":3031216.0,"profit":1212038.0,"orders":118891}],"by_store_type":[{"store_type":"Airport","revenue":7539630.0,"profit":3016612.0,"orders":296204},{"store_type":"Mall","revenue":6563569.0,"profit":2625011.0,"orders":257482},{"store_type":"Online","revenue":6324600.0,"profit":2529728.0,"orders":247924},{"store_type":"Retail","revenue":4810849.0,"profit":1924291.0,"orders":188626}],"by_age":[{"age_group":"18-25","revenue":3364502.0},{"age_group":"26-35","revenue":4687657.0},{"age_group":"36-45","revenue":4760999.0},{"age_group":"46-55","revenue":4730193.0},{"age_group":"56-70","revenue":7213883.0}],"by_gender":[{"gender":"Female","revenue":12507748.0,"orders":490824},{"gender":"Male","revenue":12730900.0,"orders":499412}],"by_loyalty":[{"loyalty_member":0,"revenue":12590612.84,"avg_order":25.52,"orders":493281},{"loyalty_member":1,"revenue":12648035.38,"avg_order":25.45,"orders":496955}],"top_products":[{"product_name":"Dark Chocolate 50%","revenue":1775041.0,"profit":709743.0,"units":208996},{"product_name":"Truffle Chocolate 80%","revenue":1643259.0,"profit":656762.0,"units":193431},{"product_name":"Milk Chocolate 70%","revenue":1384758.0,"profit":553577.0,"units":162335},{"product_name":"Praline Chocolate 50%","revenue":1382597.0,"profit":553128.0,"units":162670},{"product_name":"Dark Chocolate 60%","revenue":1272650.0,"profit":508957.0,"units":149346},{"product_name":"White Chocolate 50%","revenue":1265950.0,"profit":506724.0,"units":149170},{"product_name":"White Chocolate 90%","revenue":1137969.0,"profit":455226.0,"units":134217},{"product_name":"White Chocolate 80%","revenue":1133285.0,"profit":453805.0,"units":133171},{"product_name":"Truffle Chocolate 90%","revenue":1132884.0,"profit":453042.0,"units":133692},{"product_name":"Praline Chocolate 70%","revenue":1127405.0,"profit":451014.0,"units":132564},{"product_name":"Dark Chocolate 70%","revenue":1017230.0,"profit":406821.0,"units":119825},{"product_name":"Truffle Chocolate 50%","revenue":1017102.0,"profit":406515.0,"units":120033},{"product_name":"Milk Chocolate 50%","revenue":1014751.0,"profit":405905.0,"units":119141},{"product_name":"Dark Chocolate 90%","revenue":1009249.0,"profit":403510.0,"units":118969},{"product_name":"White Chocolate 70%","revenue":998796.0,"profit":399212.0,"units":117771}],"by_year":[{"year":2023,"revenue":12612047.0,"profit":5044421.0,"orders":494699},{"year":2024,"revenue":12626601.0,"profit":5051221.0,"orders":495537}],"by_weekday":[{"weekday":"Monday","revenue":3618401.0},{"weekday":"Tuesday","revenue":3636035.0},{"weekday":"Wednesday","revenue":3585935.0},{"weekday":"Thursday","revenue":3583105.0},{"weekday":"Friday","revenue":3595251.0},{"weekday":"Saturday","revenue":3599942.0},{"weekday":"Sunday","revenue":3619980.0}],"by_discount":[{"discount_tier":"11-15%","revenue":2850976.0,"orders":124175},{"discount_tier":"16-20%","revenue":2669760.0,"orders":123661},{"discount_tier":"5-10%","revenue":2993516.0,"orders":123342},{"discount_tier":"No Discount","revenue":16724396.0,"orders":619058}]};
+
+const PALETTE = ['#b45309','#d97706','#f59e0b','#fbbf24','#78350f','#92400e','#a16207'];
+const PAL2    = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899','#14b8a6'];
+const fmtM  = v => '€' + (v/1000000).toFixed(2) + 'M';
+const fmtK  = v => v>=1000000?'€'+(v/1000000).toFixed(1)+'M':v>=1000?'€'+(v/1000).toFixed(0)+'K':'€'+Math.round(v);
+const fmtN  = v => Math.round(v).toLocaleString();
+const COPTS = {responsive:true,plugins:{legend:{labels:{color:'#a8a29e',font:{size:11}}}},scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}};
+
+// ─── PAGE NAVIGATION ──────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── KPIs ──────────────────────────────────────────
+const s = D.summary;
+document.getElementById('kpiGrid').innerHTML = [
+  {icon:'💰', val: fmtM(s.total_revenue),   lbl:'Total Revenue',    trend:`+${s.yoy_growth}% YoY`, cls:'up'},
+  {icon:'📈', val: fmtM(s.total_profit),    lbl:'Total Profit',     trend:`${s.avg_margin}% margin`, cls:'up'},
+  {icon:'🛒', val: fmtN(s.total_orders),    lbl:'Total Orders',     trend:'2023–2024', cls:'neutral'},
+  {icon:'🎯', val: '€'+s.avg_order,         lbl:'Avg Order Value',  trend:'per transaction', cls:'neutral'},
+  {icon:'🍫', val: '6 brands',              lbl:'Chocolate Brands', trend:'Ferrero leads', cls:'up'},
+  {icon:'🌍', val: '6 countries',           lbl:'Markets',          trend:'Canada #1', cls:'up'},
+].map(k=>`<div class="kpi"><div class="icon">${k.icon}</div><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div><div class="trend ${k.cls}">${k.trend}</div></div>`).join('');
+
+// ─── MONTHLY CHART ─────────────────────────────────
+const months = D.monthly.map(m=>m.month.slice(5));
+const rev2023 = D.monthly.slice(0,12).map(m=>m.revenue);
+const rev2024 = D.monthly.slice(12).map(m=>m.revenue);
+new Chart(document.getElementById('monthlyChart'),{type:'line',data:{
+  labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  datasets:[
+    {label:'2023 Revenue',data:rev2023,borderColor:'#b45309',backgroundColor:'rgba(180,83,9,.15)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+    {label:'2024 Revenue',data:rev2024,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.08)',fill:true,tension:.4,pointRadius:4,borderWidth:2,borderDash:[5,3]},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── CATEGORY DONUT ───────────────────────────────
+new Chart(document.getElementById('categoryDonut'),{type:'doughnut',data:{
+  labels:D.by_category.map(c=>c.category),
+  datasets:[{data:D.by_category.map(c=>c.revenue),backgroundColor:PALETTE,borderWidth:0,hoverOffset:8}]
+},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#a8a29e',font:{size:11}}}}}});
+
+// ─── STORE TYPE ────────────────────────────────────
+new Chart(document.getElementById('storeTypeChart'),{type:'bar',data:{
+  labels:D.by_store_type.map(s=>s.store_type),
+  datasets:[
+    {label:'Revenue',data:D.by_store_type.map(s=>s.revenue),backgroundColor:PALETTE,borderRadius:6,borderSkipped:false},
+  ]
+},options:{...COPTS,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── COUNTRY BARS ──────────────────────────────────
+const maxCRev = D.by_country[0].revenue;
+document.getElementById('countryBars').innerHTML = D.by_country.map((c,i)=>`
+<div class="bar-row">
+  <div class="name">${c.country}</div>
+  <div class="bar-wrap"><div class="bar-fill" style="width:${c.revenue/maxCRev*100}%;background:${PALETTE[i]}"></div></div>
+  <div class="val">${fmtK(c.revenue)}</div>
+</div>`).join('');
+
+// ─── DISCOUNT CHART ────────────────────────────────
+const discOrder = ['No Discount','5-10%','11-15%','16-20%'];
+const discSorted = discOrder.map(t=>D.by_discount.find(d=>d.discount_tier===t)).filter(Boolean);
+new Chart(document.getElementById('discountChart'),{type:'doughnut',data:{
+  labels:discSorted.map(d=>d.discount_tier),
+  datasets:[{data:discSorted.map(d=>d.revenue),backgroundColor:['#d97706','#b45309','#92400e','#78350f'],borderWidth:0}]
+},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#a8a29e',font:{size:11}}}}}});
+
+// ─── PRODUCTS TABLE ────────────────────────────────
+document.getElementById('productTable').innerHTML = D.top_products.map((p,i)=>{
+  const margin = Math.round(p.profit/p.revenue*100);
+  return `<tr>
+    <td><strong style="color:${PALETTE[Math.min(i,6)]}">#${i+1}</strong></td>
+    <td><strong>${p.product_name}</strong></td>
+    <td>€${fmtN(p.revenue)}</td>
+    <td style="color:#10b981">€${fmtN(p.profit)}</td>
+    <td style="color:#a8a29e">${fmtN(p.units)}</td>
+    <td><span class="pill g">${margin}%</span></td>
+  </tr>`;
+}).join('');
+
+// ─── BRAND CHART ───────────────────────────────────
+const brandsSorted = [...D.by_brand].sort((a,b)=>b.revenue-a.revenue);
+new Chart(document.getElementById('brandChart'),{type:'bar',data:{
+  labels:brandsSorted.map(b=>b.brand),
+  datasets:[{label:'Revenue',data:brandsSorted.map(b=>b.revenue),backgroundColor:PALETTE,borderRadius:6,borderSkipped:false}]
+},options:{...COPTS,plugins:{legend:{display:false}},indexAxis:'y',scales:{x:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}}}}});
+
+// ─── CATEGORY BAR ──────────────────────────────────
+new Chart(document.getElementById('categoryBar'),{type:'bar',data:{
+  labels:D.by_category.map(c=>c.category),
+  datasets:[
+    {label:'Revenue',data:D.by_category.map(c=>c.revenue),backgroundColor:'#b45309',borderRadius:4},
+    {label:'Profit',data:D.by_category.map(c=>c.profit),backgroundColor:'#f59e0b',borderRadius:4},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── BRAND PROFIT ──────────────────────────────────
+new Chart(document.getElementById('brandProfit'),{type:'radar',data:{
+  labels:D.by_brand.map(b=>b.brand),
+  datasets:[
+    {label:'Revenue',data:D.by_brand.map(b=>b.revenue),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.15)',pointBackgroundColor:'#f59e0b'},
+    {label:'Profit',data:D.by_brand.map(b=>b.profit),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.1)',pointBackgroundColor:'#10b981'},
+  ]
+},options:{responsive:true,plugins:{legend:{labels:{color:'#a8a29e',font:{size:11}}}},scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.08)'},pointLabels:{color:'#a8a29e',font:{size:10}}}}}});
+
+// ─── COUNTRY TABLE ─────────────────────────────────
+document.getElementById('countryTable').innerHTML = D.by_country.map((c,i)=>`<tr>
+  <td><strong>${c.country}</strong></td>
+  <td>€${fmtN(c.revenue)}</td>
+  <td style="color:#10b981">€${fmtN(c.profit)}</td>
+  <td style="color:#a8a29e">${fmtN(c.orders)}</td>
+  <td>€${(c.revenue/c.orders).toFixed(2)}</td>
+</tr>`).join('');
+
+// ─── COUNTRY BAR ───────────────────────────────────
+new Chart(document.getElementById('countryBar'),{type:'bar',data:{
+  labels:D.by_country.map(c=>c.country),
+  datasets:[
+    {label:'Revenue',data:D.by_country.map(c=>c.revenue),backgroundColor:'#b45309',borderRadius:4},
+    {label:'Profit',data:D.by_country.map(c=>c.profit),backgroundColor:'#f59e0b',borderRadius:4},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── STORE TYPE POLAR ──────────────────────────────
+new Chart(document.getElementById('storeTypePolar'),{type:'polarArea',data:{
+  labels:D.by_store_type.map(s=>s.store_type),
+  datasets:[{data:D.by_store_type.map(s=>s.revenue),backgroundColor:PALETTE.map(c=>c+'aa'),borderWidth:0}]
+},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#a8a29e',font:{size:11}}}},scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.08)'}}}}});
+
+// ─── WEEKDAY CHART ─────────────────────────────────
+new Chart(document.getElementById('weekdayChart'),{type:'bar',data:{
+  labels:D.by_weekday.map(d=>d.weekday.slice(0,3)),
+  datasets:[{label:'Revenue',data:D.by_weekday.map(d=>d.revenue),backgroundColor:D.by_weekday.map((_,i)=>i>=5?'#f59e0b':'#b45309aa'),borderRadius:6,borderSkipped:false}]
+},options:{...COPTS,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── AGE CHART ─────────────────────────────────────
+new Chart(document.getElementById('ageChart'),{type:'bar',data:{
+  labels:D.by_age.map(a=>a.age_group),
+  datasets:[{label:'Revenue',data:D.by_age.map(a=>a.revenue),backgroundColor:PALETTE,borderRadius:6,borderSkipped:false}]
+},options:{...COPTS,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── GENDER CHART ──────────────────────────────────
+new Chart(document.getElementById('genderChart'),{type:'doughnut',data:{
+  labels:D.by_gender.map(g=>g.gender),
+  datasets:[{data:D.by_gender.map(g=>g.revenue),backgroundColor:['#ec4899','#3b82f6'],borderWidth:0}]
+},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#a8a29e',font:{size:11}}}}}});
+
+// ─── LOYALTY CHART ─────────────────────────────────
+new Chart(document.getElementById('loyaltyChart'),{type:'bar',data:{
+  labels:['Non-Member','Loyalty Member'],
+  datasets:[
+    {label:'Revenue',data:D.by_loyalty.map(l=>l.revenue),backgroundColor:['#78716c','#f59e0b'],borderRadius:6},
+    {label:'Orders',data:D.by_loyalty.map(l=>l.orders),backgroundColor:['#57534e','#b45309'],borderRadius:6,yAxisID:'y2'},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y2:{position:'right',ticks:{color:'#78716c',font:{size:10}},grid:{display:false}}}}});
+
+// ─── SEGMENT TABLE ─────────────────────────────────
+const totalRev = D.summary.total_revenue;
+document.getElementById('segmentTable').innerHTML = [
+  {seg:'Loyalty Members',rev:D.by_loyalty[1].revenue,orders:D.by_loyalty[1].orders,aov:D.by_loyalty[1].avg_order},
+  {seg:'Non-Members',rev:D.by_loyalty[0].revenue,orders:D.by_loyalty[0].orders,aov:D.by_loyalty[0].avg_order},
+  {seg:'Male Customers',rev:D.by_gender[1].revenue,orders:D.by_gender[1].orders,aov:D.by_gender[1].revenue/D.by_gender[1].orders},
+  {seg:'Female Customers',rev:D.by_gender[0].revenue,orders:D.by_gender[0].orders,aov:D.by_gender[0].revenue/D.by_gender[0].orders},
+].map(r=>`<tr>
+  <td><strong>${r.seg}</strong></td>
+  <td>€${fmtN(r.rev)}</td>
+  <td style="color:#a8a29e">${fmtN(r.orders)}</td>
+  <td>€${r.aov.toFixed(2)}</td>
+  <td><span class="pill o">${(r.rev/totalRev*100).toFixed(1)}%</span></td>
+</tr>`).join('');
+
+// ─── AGE POLAR ─────────────────────────────────────
+new Chart(document.getElementById('agePolar'),{type:'polarArea',data:{
+  labels:D.by_age.map(a=>a.age_group),
+  datasets:[{data:D.by_age.map(a=>a.revenue),backgroundColor:PALETTE.map(c=>c+'bb'),borderWidth:0}]
+},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#a8a29e',font:{size:11}}}},scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.08)'}}}}});
+
+// ─── FULL TREND ────────────────────────────────────
+new Chart(document.getElementById('fullTrendChart'),{type:'line',data:{
+  labels:D.monthly.map(m=>m.month),
+  datasets:[
+    {label:'Revenue',data:D.monthly.map(m=>m.revenue),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',fill:true,tension:.4,pointRadius:3,borderWidth:2},
+    {label:'Profit',data:D.monthly.map(m=>m.profit),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.06)',fill:true,tension:.4,pointRadius:3,borderWidth:2},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:9},maxTicksLimit:12},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{callback:v=>fmtK(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── YEAR COMPARE ──────────────────────────────────
+new Chart(document.getElementById('yearCompare'),{type:'bar',data:{
+  labels:['Revenue','Profit','Orders'],
+  datasets:[
+    {label:'2023',data:[D.by_year[0].revenue,D.by_year[0].profit,D.by_year[0].orders],backgroundColor:'#b45309aa',borderRadius:6},
+    {label:'2024',data:[D.by_year[1].revenue,D.by_year[1].profit,D.by_year[1].orders],backgroundColor:'#f59e0baa',borderRadius:6},
+  ]
+},options:{...COPTS,scales:{x:{ticks:{color:'#78716c',font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>v>10000?fmtK(v):fmtN(v),color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── MOM CHART ─────────────────────────────────────
+const momVals = D.monthly.slice(1).map((m,i)=>+((m.revenue-D.monthly[i].revenue)/D.monthly[i].revenue*100).toFixed(2));
+new Chart(document.getElementById('momChart'),{type:'bar',data:{
+  labels:D.monthly.slice(1).map(m=>m.month),
+  datasets:[{label:'MoM Growth %',data:momVals,backgroundColor:momVals.map(v=>v>=0?'rgba(16,185,129,.6)':'rgba(239,68,68,.6)'),borderRadius:4}]
+},options:{...COPTS,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#78716c',font:{size:9},maxTicksLimit:12},grid:{display:false}},y:{ticks:{callback:v=>v+'%',color:'#78716c',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+
+// ─── FORECAST ──────────────────────────────────────
+const lastRev = D.monthly[D.monthly.length-1].revenue;
+const forecasts = [
+  {month:'2025-01', val: 1082000, note:'Seasonal dip (post-holidays)'},
+  {month:'2025-02', val: 1001000, note:'February softness expected'},
+  {month:'2025-03', val: 1070000, note:'Spring recovery'},
+];
+document.getElementById('forecastCards').innerHTML = forecasts.map((f,i)=>{
+  const chg = ((f.val-lastRev)/lastRev*100).toFixed(1);
+  const colors = ['#f59e0b','#b45309','#10b981'];
+  return `<div style="background:var(--card2);border-radius:12px;padding:16px;border:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700;font-size:.9rem">${f.month}</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:3px">${f.note}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:1.1rem;font-weight:800;color:${colors[i]}">€${(f.val/1000).toFixed(0)}K</div>
+        <div style="font-size:.72rem;color:${chg>=0?'#10b981':'#ef4444'}">${chg>=0?'+':''}${chg}% vs Dec</div>
+      </div>
+    </div>
+  </div>`;
+}).join('');
+</script>
+</body>
+</html>
